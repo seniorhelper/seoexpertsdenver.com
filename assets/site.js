@@ -1,4 +1,4 @@
-/* SEO Experts Denver — shared behaviour: menu, dropdowns, lead forms (FormSubmit AJAX) */
+/* SEO Experts Denver — shared behaviour: menu, dropdowns, lead forms */
 (function(){
   var menuBtn=document.getElementById('menuBtn'),nav=document.getElementById('nav');
   if(menuBtn&&nav){
@@ -36,9 +36,8 @@
     }
   }catch(err){}
 
-  /* Lead forms: FormSubmit AJAX; address assembled at runtime */
+  /* Lead forms: posted to our own lead server, which saves first and then emails */
   var t0=Date.now();
-  function addr(el){return atob(el.getAttribute('data-a'))+String.fromCharCode(64)+atob(el.getAttribute('data-b'));}
   document.querySelectorAll('form[data-fs]').forEach(function(f){
     var pg=f.querySelector('[name="page"]');if(pg)pg.value=location.pathname;
     f.addEventListener('submit',function(ev){
@@ -55,9 +54,10 @@
       var btn=f.querySelector('[type="submit"]');
       if(btn){btn.disabled=true;}
       st.textContent='Sending...';
-      fetch('https://formsubmit.co/ajax/'+addr(f),{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)})
+      var fd=new FormData(f);fd.set('site','seoexpertsdenver.com');fd.set('page',location.pathname);fd.set('_t',String(t0));fd.set('lead_device',window.innerWidth<760?'phone':'desktop');
+      fetch('https://clients.eyetoad.com/lead/send.php',{method:'POST',headers:{Accept:'application/json'},body:fd})
         .then(function(r){if(!r.ok){throw new Error('http');}return r.json();})
-        .then(function(j){if(j&&(j.success===false||j.success==='false')){throw new Error('fs');}
+        .then(function(j){if(!j||j.ok!==true){throw new Error('lead');}
           st.textContent='Thanks, your message was sent. A person will get back to you soon.';st.classList.add('ok');f.reset();})
         .catch(function(){st.innerHTML='That did not go through. Please try again, or call <a href="tel:18004818638">1-800-481-8638</a>.';st.classList.add('err');})
         .then(function(){if(btn){btn.disabled=false;}});
